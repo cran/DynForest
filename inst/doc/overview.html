@@ -11,7 +11,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 
 
-<meta name="date" content="2024-10-23" />
+<meta name="date" content="2026-12-17" />
 
 <title>Overview of DynForest package</title>
 
@@ -49,8 +49,9 @@ overflow: visible;
 }
 </style>
 <style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
 pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
 pre > code.sourceCode > span:empty { height: 1.2em; }
 .sourceCode { overflow: visible; }
 code.sourceCode > span { color: inherit; text-decoration: inherit; }
@@ -61,7 +62,7 @@ div.sourceCode { overflow: auto; }
 }
 @media print {
 pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
 }
 pre.numberSource code
 { counter-reset: source-line 0; }
@@ -149,7 +150,6 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; }
 div.csl-bib-body { }
 div.csl-entry {
 clear: both;
-margin-bottom: 0em;
 }
 .hanging div.csl-entry {
 margin-left:2em;
@@ -362,7 +362,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <h1 class="title toc-ignore">Overview of <code>DynForest</code>
 package</h1>
-<h4 class="date">2024-10-23</h4>
+<h4 class="date">2026-12-17</h4>
 
 
 
@@ -513,9 +513,9 @@ predictors defined in <code>timeData</code> to specify the structure of
 the mixed models assumed for each predictor. For each time-dependent
 predictor, the list should contain a <code>fixed</code> and a
 <code>random</code> argument to define the formula of a mixed model to
-be estimated with <code>lcmm</code> R package <span class="citation">(Proust-Lima, Philipps, and Liquet 2017)</span>.
-<code>fixed</code> defines the formula for the fixed-effects and
-<code>random</code> for the random-effects (e.g.,
+be estimated with <code>lcmm</code> R package <span class="citation">(Proust-Lima et al. 2017)</span>. <code>fixed</code>
+defines the formula for the fixed-effects and <code>random</code> for
+the random-effects (e.g.,
 <code>list(Y1 = list(fixed = Y1 ~ time, random = ~ time))</code>.
 Argument <code>Y</code> contains a list of two elements
 <code>type</code> and <code>Y</code>. Element <code>type</code> defines
@@ -542,11 +542,16 @@ build the groups according to deciles (<code>quantile</code> option) but
 they could be built according to random values (<code>sample</code>
 option).</p>
 <p>Argument <code>ncores</code> indicates the number of cores used to
-grow the trees in parallel mode. By default, we set the number of cores
-of the computer minus 1. Argument <code>seed</code> specifies the random
-seed. It can be fixed to replicate the results. Argument
-<code>verbose</code> allows to display a progression bar during the
-execution of the function.</p>
+grow the trees in parallel mode. Parallel computation relies on the
+<code>future</code> framework: with <code>ncores = NULL</code>
+(default), the backend chosen by the user with
+<code>future::plan()</code> is used (e.g. several machines or an HPC
+scheduler) or, if none was chosen, all available cores but one. Argument
+<code>seed</code> specifies the random seed. It can be fixed to
+replicate the results: one independent random number stream is derived
+from <code>seed</code> for each tree, so the results do not depend on
+the number of cores. Argument <code>verbose</code> allows to display a
+progression bar during the execution of the function.</p>
 </div>
 <div id="values" class="section level3">
 <h3>Values</h3>
@@ -619,17 +624,19 @@ node/leaf (only with survival outcome);</li>
 <p><code>dynforest()</code> function internally calls other functions
 from related packages to build the random forest:</p>
 <ul>
-<li><code>hlme()</code> function (from <code>lcmm</code> package <span class="citation">(Proust-Lima, Philipps, and Liquet 2017)</span>) to fit
-the mixed models for the time-dependent predictors defined in
+<li><code>hlme()</code> function (from <code>lcmm</code> package <span class="citation">(Proust-Lima et al. 2017)</span>) to fit the mixed
+models for the time-dependent predictors defined in
 <code>timeData</code> and <code>timeVarModel</code> arguments</li>
 <li><code>Entropy()</code> function (from base package) to compute the
 Shannon entropy</li>
-<li><code>survdiff()</code> function (from <code>survival</code> package
-<span class="citation">(Therneau 2022)</span>) to compute the log-rank
-statistic test</li>
-<li><code>crr()</code> function (from <code>cmprsk</code> package <span class="citation">(Gray 2020)</span>) to compute the Fine &amp; Gray
-statistic test</li>
+<li>the log-rank statistic test, as computed by <code>survdiff()</code>
+function (from <code>survival</code> package <span class="citation">(Therneau 2022)</span>)</li>
+<li>the Fine &amp; Gray statistic test, as computed by
+<code>crr()</code> function (from <code>cmprsk</code> package <span class="citation">(Gray 2020)</span>)</li>
 </ul>
+<p>To speed up the building of the trees, <code>DynForest</code>
+computes these two statistic tests itself, for all the candidate
+partitions of a node at once.</p>
 </div>
 </div>
 <div id="predict-function" class="section level2">
@@ -684,7 +691,7 @@ outcome)</li>
 </div>
 <div id="references" class="section level2 unnumbered">
 <h2 class="unnumbered">References</h2>
-<div id="refs" class="references csl-bib-body hanging-indent" entry-spacing="0">
+<div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-devaux_dynforest_2024" class="csl-entry">
 Devaux, Anthony. 2024. <em><span>DynForest</span>: <span>Random</span>
 <span>Forest</span> with <span>Multivariate</span>

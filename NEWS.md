@@ -1,10 +1,43 @@
-# DynForest 1.2.0 (Test version)
+# DynForest 1.3.0
+
+## Breaking changes
+
+*   Each tree now has its own random number stream derived from `seed`:
+    results no longer depend on the number of cores, but differ from previous
+    versions. Forests grown with previous versions can still be used.
+
+## New features
+
+*   Parallel computation now relies on the `future` framework, and uses all
+    available cores but one by default.
+*   Faster survival forests.
+*   Subject identifiers can now be character or factor (e.g. `"P001"`), and
+    tidyverse inputs (tibbles, grouped tibbles, character columns) are
+    supported.
+
+## Bug fixes
+
+*   `compute_ooberror()`, `compute_vimp()` and `compute_gvimp()` with leaves
+    without event of interest.
+*   Subjects equal to a split threshold in `predict()` and related functions.
+*   Splits on random effects with (nearly) zero variance.
+*   Mixed models with a single random effect.
+*   Integer identifiers in `get_tree()`, `get_treenodes()` and `plot()`.
+*   Code of the regression and classification vignettes.
+
+# DynForest 1.2.1
+
+## Minor changes
+
+*   Fixed bug when `tibble` object is defined in `timeData`, `fixedData` or `Y$Y`.
+
+# DynForest 1.2.0
 
 ## Breaking changes
 
 *   `DynForest()`, `compute_OOBerror()`, `compute_VIMP()`, `compute_gVIMP()`, `var_depth()`, `getTree()`, `getTreeNodes()` are now depreciated and replaced by `dynforest()`, `compute_ooberror()`, `compute_vimp()`, `compute_gvimp()`, `compute_vardepth()`, `get_tree()`, `get_treenodes()`, respectively.
 
-# DynForest 1.1.3 (CRAN version)
+# DynForest 1.1.3
 
 *   Improved `DynForest()` computation time function with survival outcome
 

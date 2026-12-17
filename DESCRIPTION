@@ -1,6 +1,6 @@
 Package: DynForest
 Title: Random Forest with Multivariate Longitudinal Predictors
-Version: 1.2.0
+Version: 1.3.0
 Authors@R: 
     c(
     person("Anthony", "Devaux", email = "anthony.devauxbarault@gmail.com", 
@@ -18,23 +18,28 @@ Description: Based on random forest principle, 'DynForest' is able to include
     methodology is fully described for a survival outcome in: 
     Devaux, Helmer, Genuer & Proust-Lima (2023) 
     <doi: 10.1177/09622802231206477>.
-Imports: DescTools, cli, cmprsk, doParallel, doRNG, foreach, ggplot2,
-        lcmm, methods, pbapply, pec, prodlim, stringr, survival, zoo
+Imports: DescTools, cli, future (>= 1.33.0), future.apply (>= 1.11.0),
+        ggplot2, lcmm, methods, parallelly, pec, prodlim, progressr,
+        stringr, survival
 Depends: R (>= 4.4.0)
 License: LGPL (>= 3)
 LazyData: true
 Encoding: UTF-8
-RoxygenNote: 7.3.2
-URL: https://github.com/anthonydevaux/DynForest
+URL: https://anthonydevaux.github.io/DynForest/,
+        https://github.com/anthonydevaux/DynForest
 BugReports: https://github.com/anthonydevaux/DynForest/issues
-Suggests: knitr, rmarkdown
+Suggests: cmprsk, dplyr, knitr, rmarkdown, testthat (>= 3.0.0), tibble
 VignetteBuilder: knitr
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2
 NeedsCompilation: no
-Packaged: 2024-10-23 09:22:36 UTC; antho
-Author: Anthony Devaux [aut, cre] (<https://orcid.org/0000-0002-8862-4218>),
-  Robin Genuer [aut] (<https://orcid.org/0000-0002-0981-3943>),
-  Cécile Proust-Lima [aut] (<https://orcid.org/0000-0002-9884-955X>),
-  Louis Capitaine [aut] (<https://orcid.org/0000-0001-6800-2342>)
+Packaged: 2026-12-17 02:55:53 UTC; adevaux
+Author: Anthony Devaux [aut, cre] (ORCID:
+    <https://orcid.org/0000-0002-8862-4218>),
+  Robin Genuer [aut] (ORCID: <https://orcid.org/0000-0002-0981-3943>),
+  Cécile Proust-Lima [aut] (ORCID:
+    <https://orcid.org/0000-0002-9884-955X>),
+  Louis Capitaine [aut] (ORCID: <https://orcid.org/0000-0001-6800-2342>)
 Maintainer: Anthony Devaux <anthony.devauxbarault@gmail.com>
 Repository: CRAN
-Date/Publication: 2024-10-23 10:50:02 UTC
+Date/Publication: 2026-12-17 04:20:40 UTC

@@ -1,0 +1,249 @@
+#' Random forest with multivariate longitudinal endogenous covariates
+#'
+#' Build a random forest using multivariate longitudinal endogenous covariates
+#'
+#' @param timeData A data.frame (or tibble) containing the id and time measurements variables and the time-dependent predictors.
+#' @param fixedData A data.frame (or tibble) containing the id variable and the time-fixed predictors. Categorical variables should be characterized as factor or character.
+#' @param idVar A character indicating the name of variable to identify the subjects. Identifiers can be numeric, character or factor, with the same type in all the datasets.
+#' @param timeVar A character indicating the name of time variable
+#' @param timeVarModel A list for each time-dependent predictors containing a list of formula for fixed and random part from the mixed model
+#' @param Y A list of output which should contain: \code{type} defines the nature of the outcome, can be "\code{surv}", "\code{numeric}" or "\code{factor}"; .
+#' @param ntree Number of trees to grow. Default value set to 200.
+#' @param mtry Number of candidate variables randomly drawn at each node of the trees. This parameter should be tuned by minimizing the OOB error. Default is defined as the square root of the number of predictors.
+#' @param nodesize Minimal number of subjects required in both child nodes to split. Cannot be smaller than 1.
+#' @param minsplit (Only with survival outcome) Minimal number of events required to split the node. Cannot be smaller than 2.
+#' @param nsplit_option A character indicates how the values are chosen to build the two groups for the splitting rule (only for continuous predictors). Values are chosen using deciles (\code{nsplit_option}="quantile") or randomly (\code{nsplit_option}="sample"). Default value is "quantile".
+#' @param cause (Only with competing events) Number indicates the event of interest.
+#' @param ncores Number of cores used to grow trees in parallel. If `NULL` (default), the parallel backend set with `future::plan()` is used or, when no backend has been set, all available cores but one (`parallelly::availableCores(omit = 1)`). Results do not depend on the number of cores.
+#' @param seed Seed to replicate results. An independent random number stream (L'Ecuyer-CMRG) is derived from `seed` for each tree. The random number generator of the R session is left untouched.
+#' @param verbose A logical controlling the function progress. Default is \code{TRUE}. The progress bar is provided by the `progressr` package and can be customised with `progressr::handlers()`.
+#'
+#' @section Parallel computation:
+#' Computations rely on the `future` framework. Instead of `ncores`, any
+#' backend can be selected with `future::plan()` (e.g. `plan(multisession)`
+#' on a laptop, `plan(cluster)` for several machines, or a `future.batchtools`
+#' backend on an HPC scheduler) before calling the function with
+#' `ncores = NULL`.
+#'
+#' @import survival
+#' @import stats
+#' @import utils
+#'
+#' @details The function currently supports survival (competing or single event), continuous or categorical outcome.
+#'
+#' FUTUR IMPLEMENTATIONS:
+#' - Continuous longitudinal outcome
+#' - Functional data analysis
+#'
+#' @return dynforest function returns a list with the following elements:\tabular{ll}{
+#'    \code{data} \tab A list containing the data used to grow the trees \cr
+#'    \tab \cr
+#'    \code{rf} \tab A table with each tree in column. Provide multiple characteristics about the tree building \cr
+#'    \tab \cr
+#'    \code{type} \tab Outcome type \cr
+#'    \tab \cr
+#'    \code{times} \tab A numeric vector containing the time-to-event for all subjects \cr
+#'    \tab \cr
+#'    \code{cause} \tab Indicating the cause of interest \cr
+#'    \tab \cr
+#'    \code{causes} \tab A numeric vector containing the causes indicator \cr
+#'    \tab \cr
+#'    \code{Inputs} \tab A list of 3 elements: \code{Longitudinal}, \code{Numeric} and \code{Factor}. Each element contains the names of the predictors \cr
+#'    \tab \cr
+#'    \code{Longitudinal.model} \tab A list of longitudinal markers containing the formula used for modeling in the random forest \cr
+#'    \tab \cr
+#'    \code{param} \tab A list containing the hyperparameters \cr
+#'    \tab \cr
+#'    \code{comput.time} \tab Computation time \cr
+#' }
+#'
+#' @author Anthony Devaux (\email{anthony.devauxbarault@@gmail.com})
+#'
+#' @references
+#' - Devaux A., Helmer C., Genuer R., Proust-Lima C. (2023). Random survival forests with multivariate longitudinal endogenous covariates. SMMR <doi:10.1177/09622802231206477>
+#' - Devaux A., Proust-Lima C., Genuer R. (2023). Random Forests for time-fixed and time-dependent predictors: The DynForest R package. arXiv <doi:10.48550/arXiv.2302.02670>
+#'
+#' @seealso [summary.dynforest()] [compute_ooberror()] [compute_vimp()] [compute_gvimp()] [predict.dynforest()] [plot.dynforest()]
+#'
+#' @examples
+#' \donttest{
+#' data(pbc2)
+#'
+#' # Get Gaussian distribution for longitudinal predictors
+#' pbc2$serBilir <- log(pbc2$serBilir)
+#' pbc2$SGOT <- log(pbc2$SGOT)
+#' pbc2$albumin <- log(pbc2$albumin)
+#' pbc2$alkaline <- log(pbc2$alkaline)
+#'
+#' # Sample 100 subjects
+#' set.seed(1234)
+#' id <- unique(pbc2$id)
+#' id_sample <- sample(id, 100)
+#' id_row <- which(pbc2$id %in% id_sample)
+#'
+#' pbc2_train <- pbc2[id_row, ]
+#'
+#' # Build longitudinal data
+#' timeData_train <- pbc2_train[, c(
+#'   "id", "time",
+#'   "serBilir", "SGOT",
+#'   "albumin", "alkaline"
+#' )]
+#'
+#' # Create object with longitudinal association for each predictor
+#' timeVarModel <- list(
+#'   serBilir = list(
+#'     fixed = serBilir ~ time,
+#'     random = ~time
+#'   ),
+#'   SGOT = list(
+#'     fixed = SGOT ~ time + I(time^2),
+#'     random = ~ time + I(time^2)
+#'   ),
+#'   albumin = list(
+#'     fixed = albumin ~ time,
+#'     random = ~time
+#'   ),
+#'   alkaline = list(
+#'     fixed = alkaline ~ time,
+#'     random = ~time
+#'   )
+#' )
+#'
+#' # Build fixed data
+#' fixedData_train <- unique(pbc2_train[, c("id", "age", "drug", "sex")])
+#'
+#' # Build outcome data
+#' Y <- list(
+#'   type = "surv",
+#'   Y = unique(pbc2_train[, c("id", "years", "event")])
+#' )
+#'
+#' # Run dynforest function
+#' res_dyn <- dynforest(
+#'   timeData = timeData_train, fixedData = fixedData_train,
+#'   timeVar = "time", idVar = "id",
+#'   timeVarModel = timeVarModel, Y = Y,
+#'   ntree = 50, nodesize = 5, minsplit = 5,
+#'   cause = 2, ncores = 2, seed = 1234
+#' )
+#' }
+#' @export
+dynforest <- function(timeData = NULL, fixedData = NULL,
+                      idVar = NULL, timeVar = NULL, timeVarModel = NULL,
+                      Y = NULL, ntree = 200, mtry = NULL,
+                      nodesize = 1, minsplit = 2, cause = 1,
+                      nsplit_option = "quantile",
+                      ncores = NULL,
+                      seed = 1234,
+                      verbose = TRUE) {
+  start_time <- Sys.time()
+
+  # tibbles are converted to data frames and factor identifiers to character
+  timeData <- standardise_data(timeData, idVar)
+  fixedData <- standardise_data(fixedData, idVar)
+  if (!is.null(Y$Y)) Y$Y <- standardise_data(Y$Y, idVar)
+
+  if (is.null(mtry)) {
+    n_time_dep <- if (!is.null(timeData)) ncol(timeData) - 2 else 0
+    n_fixed <- if (!is.null(fixedData)) ncol(fixedData) - 1 else 0
+    mtry <- round(sqrt(n_time_dep + n_fixed))
+  }
+
+  # checking function
+  checking(
+    timeData = timeData, fixedData = fixedData,
+    idVar = idVar, timeVar = timeVar, timeVarModel = timeVarModel, Y = Y,
+    ntree = ntree, mtry = mtry, nodesize = nodesize, minsplit = minsplit,
+    cause = cause
+  )
+
+  # Predictors, sorted by subject (and time)
+  Longitudinal <- Numeric <- Factor <- NULL
+
+  if (!is.null(timeData)) {
+    timeData <- timeData[order(timeData[, idVar], timeData[, timeVar]), c(idVar, timeVar, names(timeVarModel))]
+    Longitudinal <- longitudinal_input(timeData, idVar, timeVar, model = timeVarModel)
+  }
+
+  if (!is.null(fixedData)) {
+    fixedData <- fixedData[order(fixedData[, idVar]), ]
+    fixed <- fixed_inputs(fixedData, idVar)
+    Numeric <- fixed$Numeric
+    Factor <- fixed$Factor
+
+    if (!is.null(Factor)) {
+      n_categories <- vapply(Factor$X, function(x) length(unique(x)), integer(1))
+      over_10 <- names(n_categories)[n_categories > 10]
+      if (length(over_10) > 0) {
+        cli_abort(c(
+          "Factor predictors cannot have more than 10 categories.",
+          "x" = "Too many categories in {.var {over_10}}."
+        ))
+      }
+    }
+  }
+
+  # Outcome
+  Y$Y <- Y$Y[order(Y$Y[, idVar]), ]
+  Y <- list(
+    type = Y$type,
+    id = Y$Y[, idVar],
+    Y = Y$Y
+  )
+
+  if (Y$type == "surv") {
+    causes <- sort(unique(Y$Y[which(Y$Y[, 3] != 0), 3]))
+
+    if (length(unique(Y$Y[, 3])) > 2) {
+      Y$Y <- survival::Surv(Y$Y[, 2], factor(Y$Y[, 3]))
+      Y$comp <- TRUE
+    } else {
+      Y$Y <- survival::Surv(Y$Y[, 2], Y$Y[, 3])
+      Y$comp <- FALSE
+    }
+  } else {
+    Y$Y <- Y$Y[, setdiff(names(Y$Y), idVar)]
+  }
+
+  Ylevels <- if (Y$type == "factor") unique(Y$Y) else NULL
+
+  # Grow the trees
+  rf <- with_ncores(ncores, {
+    ncores <- n_workers()
+    rf_shape_para(
+      Longitudinal = Longitudinal, Numeric = Numeric, Factor = Factor,
+      timeVar = timeVar, Y = Y,
+      mtry = mtry, ntree = ntree,
+      nsplit_option = nsplit_option,
+      nodesize = nodesize, minsplit = minsplit,
+      cause = cause, seed = seed, verbose = verbose
+    )
+  })
+
+  data <- list(Longitudinal = Longitudinal, Factor = Factor, Numeric = Numeric, Y = Y)
+  Inputs <- list(
+    Longitudinal = names(Longitudinal$X), Numeric = names(Numeric$X),
+    Factor = names(Factor$X)
+  )
+
+  if (Y$type == "surv") {
+    out <- list(
+      data = data, rf = rf, type = Y$type, timeVar = timeVar,
+      times = sort(unique(c(0, Y$Y[, 1]))), cause = cause, causes = causes,
+      Inputs = Inputs, Longitudinal.model = Longitudinal$model,
+      param = list(mtry = mtry, nodesize = nodesize, minsplit = minsplit, ntree = ntree),
+      ncores = ncores, comput.time = Sys.time() - start_time
+    )
+  } else {
+    out <- list(
+      data = data, rf = rf, type = Y$type, timeVar = timeVar, levels = Ylevels,
+      Inputs = Inputs, Longitudinal.model = Longitudinal$model,
+      param = list(mtry = mtry, nodesize = nodesize, minsplit = NULL, ntree = ntree),
+      ncores = ncores, comput.time = Sys.time() - start_time
+    )
+  }
+
+  class(out) <- c("dynforest")
+  return(out)
+}

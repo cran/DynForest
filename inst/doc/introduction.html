@@ -11,7 +11,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 
 
-<meta name="date" content="2024-10-23" />
+<meta name="date" content="2026-12-17" />
 
 <title>Introduction to DynForest methodology</title>
 
@@ -48,7 +48,6 @@ ul.task-list{list-style: none;}
 div.csl-bib-body { }
 div.csl-entry {
 clear: both;
-margin-bottom: 0em;
 }
 .hanging div.csl-entry {
 margin-left:2em;
@@ -261,7 +260,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <h1 class="title toc-ignore">Introduction to <code>DynForest</code>
 methodology</h1>
-<h4 class="date">2024-10-23</h4>
+<h4 class="date">2026-12-17</h4>
 
 
 
@@ -362,10 +361,11 @@ to the outcome:</p>
 <li>the mean, for <span class="math inline">\(Y\)</span> continuous</li>
 <li>the category with the highest probability, for <span class="math inline">\(Y\)</span> categorical</li>
 <li>the cumulative incidence function over time computed using the
-Nelson-Aalen cumulative hazard function estimator <span class="citation">(Nelson 1969; O. Aalen 1976)</span>, for <span class="math inline">\(Y\)</span> single cause time-to-event</li>
+Nelson-Aalen cumulative hazard function estimator <span class="citation">(Nelson 1969; Aalen 1976)</span>, for <span class="math inline">\(Y\)</span> single cause time-to-event</li>
 <li>the cumulative incidence function over time computed using the
-non-parametric Aalen-Johansen estimator <span class="citation">(O. O.
-Aalen and Johansen 1978)</span>, for <span class="math inline">\(Y\)</span> time-to-event with multiple causes</li>
+non-parametric Aalen-Johansen estimator <span class="citation">(Aalen
+and Johansen 1978)</span>, for <span class="math inline">\(Y\)</span>
+time-to-event with multiple causes</li>
 </ul>
 <p>NOTE: Step 2 involves the estimation of a parametric mixed model for
 each time-dependent predictor. The specification of this model should be
@@ -468,15 +468,15 @@ time-fixed predictors or at observation level for time-dependent
 predictors. A large VIMP value indicates a good prediction ability for
 the predictor.</p>
 <p>However, in case of correlated predictors, the VIMP may not properly
-quantify the variable importance <span class="citation">(Gregorutti,
-Michel, and Saint-Pierre 2017)</span> as the information of the
-predictor may still be present. To better handle situations with highly
-correlated predictors, the grouped variable importance (gVIMP) can be
-computed indirectly. It consists in simultaneously evaluate the
-importance of a group of predictors defined by the user. The computation
-is the same as for the VIMP except the permutation is performed
-simultaneously on all the predictors of the group. A large gVIMP value
-indicates a good prediction ability for the group of predictors.</p>
+quantify the variable importance <span class="citation">(Gregorutti et
+al. 2017)</span> as the information of the predictor may still be
+present. To better handle situations with highly correlated predictors,
+the grouped variable importance (gVIMP) can be computed indirectly. It
+consists in simultaneously evaluate the importance of a group of
+predictors defined by the user. The computation is the same as for the
+VIMP except the permutation is performed simultaneously on all the
+predictors of the group. A large gVIMP value indicates a good prediction
+ability for the group of predictors.</p>
 </div>
 <div id="minimal-depth" class="section level3">
 <h3>Minimal depth</h3>
@@ -494,7 +494,7 @@ splitting the subjects.</p>
 </div>
 <div id="references" class="section level2 unnumbered">
 <h2 class="unnumbered">References</h2>
-<div id="refs" class="references csl-bib-body hanging-indent" entry-spacing="0">
+<div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-aalen_nonparametric_1976" class="csl-entry">
 Aalen, Odd. 1976. <span>“Nonparametric <span>Inference</span> in
 <span>Connection</span> with <span>Multiple</span>

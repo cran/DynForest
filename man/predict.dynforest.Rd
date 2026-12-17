@@ -17,15 +17,15 @@
 \arguments{
 \item{object}{\code{dynforest} object containing the dynamic random forest used on train data}
 
-\item{timeData}{A data.frame containing the id and time measurements variables and the time-dependent predictors.}
+\item{timeData}{A data.frame (or tibble) containing the id and time measurements variables and the time-dependent predictors.}
 
-\item{fixedData}{A data.frame containing the id variable and the time-fixed predictors. Non-continuous variables should be characterized as factor.}
+\item{fixedData}{A data.frame (or tibble) containing the id variable and the time-fixed predictors. Non-continuous variables should be characterized as factor or character.}
 
-\item{idVar}{A character indicating the name of variable to identify the subjects}
+\item{idVar}{A character indicating the name of variable to identify the subjects. Identifiers can be numeric, character or factor, with the same type in \code{timeData} and \code{fixedData}.}
 
 \item{timeVar}{A character indicating the name of time variable}
 
-\item{t0}{Landmark time}
+\item{t0}{Landmark time for dynamic prediction. If t0=NULL, the function computes the predicted probability of event at any time from 0 using all the available information at all times. Else, the function computes the predicted probability of event from t0 using all the available information before t0.}
 
 \item{...}{Optional parameters to be passed to the low level function}
 }
@@ -49,52 +49,71 @@ pbc2$alkaline <- log(pbc2$alkaline)
 set.seed(1234)
 id <- unique(pbc2$id)
 id_sample <- sample(id, 100)
-id_row <- which(pbc2$id\%in\%id_sample)
+id_row <- which(pbc2$id \%in\% id_sample)
 
-pbc2_train <- pbc2[id_row,]
+pbc2_train <- pbc2[id_row, ]
 
-timeData_train <- pbc2_train[,c("id","time",
-                                "serBilir","SGOT",
-                                "albumin","alkaline")]
+# Build longitudinal data
+timeData_train <- pbc2_train[, c(
+  "id", "time",
+  "serBilir", "SGOT",
+  "albumin", "alkaline"
+)]
 
 # Create object with longitudinal association for each predictor
-timeVarModel <- list(serBilir = list(fixed = serBilir ~ time,
-                                     random = ~ time),
-                     SGOT = list(fixed = SGOT ~ time + I(time^2),
-                                 random = ~ time + I(time^2)),
-                     albumin = list(fixed = albumin ~ time,
-                                    random = ~ time),
-                     alkaline = list(fixed = alkaline ~ time,
-                                     random = ~ time))
+timeVarModel <- list(
+  serBilir = list(
+    fixed = serBilir ~ time,
+    random = ~time
+  ),
+  SGOT = list(
+    fixed = SGOT ~ time + I(time^2),
+    random = ~ time + I(time^2)
+  ),
+  albumin = list(
+    fixed = albumin ~ time,
+    random = ~time
+  ),
+  alkaline = list(
+    fixed = alkaline ~ time,
+    random = ~time
+  )
+)
 
 # Build fixed data
-fixedData_train <- unique(pbc2_train[,c("id","age","drug","sex")])
+fixedData_train <- unique(pbc2_train[, c("id", "age", "drug", "sex")])
 
 # Build outcome data
-Y <- list(type = "surv",
-          Y = unique(pbc2_train[,c("id","years","event")]))
+Y <- list(
+  type = "surv",
+  Y = unique(pbc2_train[, c("id", "years", "event")])
+)
 
 # Run dynforest function
-res_dyn <- dynforest(timeData = timeData_train, fixedData = fixedData_train,
-                     timeVar = "time", idVar = "id",
-                     timeVarModel = timeVarModel, Y = Y,
-                     ntree = 50, nodesize = 5, minsplit = 5,
-                     cause = 2, ncores = 2, seed = 1234)
+res_dyn <- dynforest(
+  timeData = timeData_train, fixedData = fixedData_train,
+  timeVar = "time", idVar = "id",
+  timeVarModel = timeVarModel, Y = Y,
+  ntree = 50, nodesize = 5, minsplit = 5,
+  cause = 2, ncores = 2, seed = 1234
+)
 
 # Sample 5 subjects to predict the event
 set.seed(123)
 id_pred <- sample(id, 5)
 
 # Create predictors objects
-pbc2_pred <- pbc2[which(pbc2$id\%in\%id_pred),]
-timeData_pred <- pbc2_pred[,c("id", "time", "serBilir", "SGOT", "albumin", "alkaline")]
-fixedData_pred <- unique(pbc2_pred[,c("id","age","drug","sex")])
+pbc2_pred <- pbc2[which(pbc2$id \%in\% id_pred), ]
+timeData_pred <- pbc2_pred[, c("id", "time", "serBilir", "SGOT", "albumin", "alkaline")]
+fixedData_pred <- unique(pbc2_pred[, c("id", "age", "drug", "sex")])
 
 # Predict the CIF function for the new subjects with landmark time at 4 years
-pred_dyn <- predict(object = res_dyn,
-                    timeData = timeData_pred, fixedData = fixedData_pred,
-                    idVar = "id", timeVar = "time",
-                    t0 = 4)
+pred_dyn <- predict(
+  object = res_dyn,
+  timeData = timeData_pred, fixedData = fixedData_pred,
+  idVar = "id", timeVar = "time",
+  t0 = 4
+)
 }
 }
 \seealso{
